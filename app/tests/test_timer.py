@@ -1,7 +1,10 @@
 """The timer under the tabs."""
+import sys
+import wave
+
 import numpy as np
 import pytest
-from conftest import wait_until
+from conftest import POSIX, wait_until
 from look.looks import Look
 from PySide6.QtCore import QProcess, Qt
 from PySide6.QtTest import QTest
@@ -156,17 +159,18 @@ def test_a_tick_is_short_and_a_beat_exact():
         assert abs(wave[:500]).max() > 3000 and not wave[2000:].any()
 
 
-def fake(tmp_path, monkeypatch, script):
-    file = tmp_path / "bin/aplay"
+def fake(tmp_path, monkeypatch, script, name="afplay" if sys.platform == "darwin" else "aplay"):
+    file = tmp_path / "bin" / name
     file.parent.mkdir()
     file.write_text(f"#!/bin/sh\n{script}\n")
     file.chmod(0o755)
     monkeypatch.setenv("PATH", f"{file.parent}:/usr/bin:/bin")
 
 
+@POSIX
 def test_the_player_feeds_ticks_and_stops(qapp, tmp_path, monkeypatch):
-    fake(tmp_path, monkeypatch, f"exec cat > {tmp_path}/heard")
-    player, failed = sound.Player(), []
+    fake(tmp_path, monkeypatch, f"exec cat > {tmp_path}/heard", "aplay")
+    player, failed = sound.StreamPlayer(), []
     player.failed.connect(lambda: failed.append(1))
     tick, heard = sound.beat(120), tmp_path / "heard"
     player.play(tick, again=True)
@@ -180,6 +184,22 @@ def test_the_player_feeds_ticks_and_stops(qapp, tmp_path, monkeypatch):
     assert heard.read_bytes() == b"\1\0" * 50 and not failed
 
 
+@POSIX
+def test_the_player_with_files_begins_again_and_stops(qapp, tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(sound, "LONG", 2)
+    fake(tmp_path, monkeypatch, f'cp "$1" {tmp_path}/heard.wav; echo x >> {tmp_path}/times', "afplay")
+    player, failed = sound.FilePlayer(), []
+    player.failed.connect(lambda: failed.append(1))
+    player.play(sound.beat(60), again=True)
+    assert wait_until(lambda: (tmp_path / "times").exists() and (tmp_path / "times").read_text().count("x") > 2)
+    player.stop()
+    with wave.open(str(tmp_path / "heard.wav")) as heard:
+        assert heard.getframerate() == sound.RATE and heard.readframes(heard.getnframes()) == sound.beat(60) * 2
+    assert player.process.state() == QProcess.NotRunning and not failed
+
+
+@POSIX
 def test_without_sound_it_still_counts(bar, tmp_path, monkeypatch):
     bar.player = sound.Player(bar)
     bar.player.failed.connect(bar.no_sound)

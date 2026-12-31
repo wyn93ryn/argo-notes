@@ -173,7 +173,7 @@ def build(root, period, today):
             "**Sources no page uses**", "",
             *bullets(f"[[{s}]]" for s in records if not re.search(rf"(?<![\w-]){re.escape(s)}(?![\w-])", used))]
     target.parent.mkdir(exist_ok=True)
-    target.write_text("\n".join(out) + "\n", encoding="utf-8")
+    target.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     return target
 
 

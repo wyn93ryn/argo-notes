@@ -1,5 +1,6 @@
 """argo-notes:// addresses, and handing them to the Argo that is already open."""
-import fcntl
+import getpass
+import hashlib
 import os
 import re
 import sys
@@ -10,7 +11,7 @@ from library import lessons
 from PySide6.QtCore import QDir, QObject, Qt, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
-NAME = f"argo-notes-{os.getuid()}"
+NAME = f"argo-notes-{os.getuid() if hasattr(os, 'getuid') else hashlib.sha256(getpass.getuser().encode()).hexdigest()[:12]}"
 END = b"\0"  # closes a message; an address cannot hold it
 BEFORE_TOKEN = b"\xff"  # never in UTF-8, so never in an address
 TOKEN = re.compile(r"[!-~]{1,512}")  # printable ASCII
@@ -29,6 +30,19 @@ def _page(file):
             and parts[-1].endswith(".md") and parts[-1] != ".md")
 
 
+if sys.platform == "win32":
+    import msvcrt
+
+    def _lock(file):
+        file.seek(0)
+        msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+else:
+    import fcntl
+
+    def _lock(file):
+        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 def _claim(name):
     """The open, locked file that makes the name ours, or None if a live process has it.
 
@@ -40,7 +54,7 @@ def _claim(name):
     except OSError:
         return None
     try:
-        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _lock(file)
     except OSError:
         file.close()
         return None

@@ -1,12 +1,18 @@
 """Whether the desktop is light or dark, by its own switch.
 
-Qt goes by the name of the GTK theme where the switch says nothing, so "Yaru-dark" made Argo dark on a light desktop.
+Windows and macOS tell Qt. On Linux, Qt goes by the name of the GTK theme where the switch says nothing, so "Yaru-dark" made Argo dark on a light desktop.
 """
 import os
+import sys
 
 from PySide6.QtCore import SLOT, QObject, Qt, Signal, Slot
-from PySide6.QtDBus import QDBus, QDBusConnection, QDBusMessage, QDBusVariant
 from PySide6.QtGui import QGuiApplication
+
+LINUX = sys.platform.startswith("linux")
+if LINUX:
+    from PySide6.QtDBus import QDBus, QDBusConnection, QDBusMessage, QDBusVariant
+else:
+    QDBusMessage = QObject  # only for the name in heard()
 
 PORTAL = ("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings")
 SETTING = ["org.freedesktop.appearance", "color-scheme"]
@@ -24,7 +30,7 @@ class Desktop(QObject):
     def __init__(self):
         super().__init__()
         self.switch = None  # 1: dark, 2: light, 0: no wish, None: the desktop does not say
-        if QGuiApplication.platformName() in ("offscreen", "minimal"):  # no desktop, as in the tests
+        if not LINUX or QGuiApplication.platformName() in ("offscreen", "minimal"):  # no desktop, as in the tests
             return
         bus = QDBusConnection.sessionBus()
         bus.connect(*PORTAL, "SettingChanged", self, SLOT("heard(QDBusMessage)"))

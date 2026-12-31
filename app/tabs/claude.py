@@ -1,5 +1,6 @@
 """The Claude tab: Claude Code beside the window, which may read the vault and write only to wiki/ and cards/."""
 import shutil
+import sys
 from pathlib import Path
 
 import vault
@@ -68,11 +69,12 @@ class ClaudeTab:
         if vault.PATIENT.search(vault.read(page)):
             QMessageBox.warning(self, "Not sent", "This looks like identifiable patient data.")
             return
-        self.run_claude(command_prompt("summarize", str(page.relative_to(common.ROOT))), write=False)
+        self.run_claude(command_prompt("summarize", page.relative_to(common.ROOT).as_posix()), write=False)
 
     def run_claude(self, prompt, write, new_page=None, then=None):
         """then(exit code, answer): called at the end, for an answer that another tab shows. True if Claude was started."""
-        program = shutil.which("claude") or str(Path.home() / ".local/bin/claude")
+        name = "claude.exe" if sys.platform == "win32" else "claude"  # not claude.cmd: the command line would read signs in the question
+        program = shutil.which(name) or str(Path.home() / ".local/bin" / name)
         if not Path(program).exists():
             QMessageBox.warning(self, "Claude Code not found", "Install Claude Code and sign in first.")
             return False
@@ -114,4 +116,4 @@ class ClaudeTab:
 
     def stop(self):
         if self.claude_works():
-            self.process.terminate()
+            common.end(self.process)

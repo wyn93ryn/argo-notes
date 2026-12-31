@@ -1,6 +1,7 @@
 """What the user can choose in Settings: the themes, each for light and for dark, and how letters look."""
 import functools
 import re
+import sys
 from dataclasses import dataclass, fields
 from pathlib import Path
 
@@ -82,7 +83,7 @@ def families():
 class Look:
     theme: str = "rose-pine"
     shade: str = "system"
-    font: str = "DejaVu Sans"  # or "" for that of the system
+    font: str = "DejaVu Sans" if sys.platform.startswith("linux") else ""  # "" is that of the system
     size: int = 14  # of the text of pages and notes, in pixels
     style: str = "regular"
     letters: str = "pixel"

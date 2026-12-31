@@ -116,7 +116,7 @@ class TimerBar(QWidget):
         over = self.phase == "done"
         self.time.setText(self.clock.shown())
         says = SAYS[self.phase] if self.clock.running or over else "Paused" if begun else ""
-        self.state.setText(says + (" (no sound: aplay does not work)" if self.silent else ""))
+        self.state.setText(says + (" (no sound)" if self.silent else ""))
         self.start_button.setText("Pause" if self.clock.running else "Resume" if begun and not over else "Start")
         self.reset_button.setEnabled(begun)
         self.beats.setVisible(self.clock.mode == "metronome")

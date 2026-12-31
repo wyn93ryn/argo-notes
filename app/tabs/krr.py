@@ -53,7 +53,7 @@ class KrrTab:
     def fill_texts(self, menu):
         """The texts to choose from: what is open, what was copied, and all pages and notes."""
         self.start_menu(menu, None)
-        opened = {str(x.relative_to(common.ROOT)): where for x, where in ((self.note, "Notebook"), (self.page, "Library"))
+        opened = {x.relative_to(common.ROOT).as_posix(): where for x, where in ((self.note, "Notebook"), (self.page, "Library"))
                   if x and x.is_relative_to(common.ROOT) and x.is_file()}
         for file, where in opened.items():
             menu.addAction(f"Open in the {where}: {Path(file).stem}".replace("&", "&&"), lambda file=file: self.krr_file(file))
@@ -186,7 +186,7 @@ class KrrTab:
             path = common.ROOT / f"{FOLDER}/{name}{f' {number}' if number > 1 else ''}.md"
             try:
                 if write(path, text.encode(), None):
-                    self.krr.state.setText(f"Kept as {path.relative_to(common.ROOT)}.")
+                    self.krr.state.setText(f"Kept as {path.relative_to(common.ROOT).as_posix()}.")
                     self.saved.start()
                     return
             except (OSError, ValueError) as error:

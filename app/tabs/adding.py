@@ -189,7 +189,7 @@ class AddingTab:
 
         def then(file):
             if write:
-                self.run_claude(command_prompt("ingest", str(file.relative_to(common.ROOT))), write=True)
+                self.run_claude(command_prompt("ingest", file.relative_to(common.ROOT).as_posix()), write=True)
         self.store(source, lambda: title, lambda: None, then)
 
     def summarize_source(self):
@@ -201,7 +201,7 @@ class AddingTab:
             return
 
         def then(file):
-            self.run_claude(command_prompt("summarize", str(file.relative_to(common.ROOT))), write=True,
+            self.run_claude(command_prompt("summarize", file.relative_to(common.ROOT).as_posix()), write=True,
                             new_page=f"wiki/summary-{file.stem}.md")
         self.store(source, lambda: title or (ingest.web_title(source) if web else Path(source).stem),
                    lambda: ingest.stored(source, common.ROOT) if web else ingest.same(source, common.ROOT), then)
@@ -239,7 +239,7 @@ class AddingTab:
         if field:  # what is typed in the Add tab stays
             then(file)
             return
-        self.added.setText(f"Stored as {file.relative_to(common.ROOT)}")
+        self.added.setText(f"Stored as {file.relative_to(common.ROOT).as_posix()}")
         for box in (self.source, self.title, self.published):
             box.clear()
         then(file)
@@ -289,4 +289,4 @@ class AddingTab:
     def stop_reader(self):
         if self.reader:
             self.queue = self.queue[:1]  # the others are not begun
-            self.reader.terminate()
+            common.end(self.reader)

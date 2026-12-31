@@ -128,7 +128,7 @@ def font(size, bold=False, code=False):
         made.setPixelSize(size)
         made.setHintingPreference(QFont.PreferFullHinting)  # letters stand on whole pixels, or strokes would vary
     elif code:
-        made.setFamilies(["DejaVu Sans Mono"])
+        made.setFamilies(["DejaVu Sans Mono", "Menlo", "Consolas"])
     return made
 
 

@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 import pytest
 from address import END, NAME, Listener, hand_over, launch_token, parse
-from conftest import wait, wait_until
+from conftest import POSIX, wait, wait_until
 from PySide6.QtCore import QDir
 
 
@@ -175,6 +175,7 @@ def test_a_connection_that_sends_no_whole_message_is_ignored(listening, name):
     assert listening == []
 
 
+@POSIX
 def test_only_this_user_may_connect(listening, name):
     assert stat.S_IMODE((Path(QDir.tempPath()) / name).stat().st_mode) & 0o077 == 0
 

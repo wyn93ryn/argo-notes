@@ -25,7 +25,7 @@ def build(root, today, report=None):
             if f"field/{field}" in fields.get("tags", ""):
                 out.append(f"- [[{page.stem}]] (checked {fields.get('last_checked', 'never')})")
         out.append("")
-    (root / "home.md").write_text("\n".join(out), encoding="utf-8")
+    (root / "home.md").write_text("\n".join(out), encoding="utf-8", newline="\n")
     return report
 
 

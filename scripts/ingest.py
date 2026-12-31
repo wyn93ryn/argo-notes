@@ -123,7 +123,7 @@ def shown(root, record, field):
     text = vault.read(path)
     if "field/" in vault.frontmatter(text)[0].get("tags", ""):
         return False
-    path.write_text(text.replace("type: source\n", f"type: source\ntags: [field/{field}]\n", 1), encoding="utf-8")
+    path.write_text(text.replace("type: source\n", f"type: source\ntags: [field/{field}]\n", 1), encoding="utf-8", newline="\n")
     return True
 
 
@@ -133,7 +133,7 @@ def together(root, slugs):
     titles = {x: vault.frontmatter(vault.read(path))[0].get("title", x).translate({91: "(", 93: ")", 124: " "}) for x, path in records.items()}
     for slug, path in records.items():
         if others := [f"[[{x}|{titles[x]}]]" for x in slugs if x != slug]:
-            with path.open("a", encoding="utf-8") as file:
+            with path.open("a", encoding="utf-8", newline="\n") as file:
                 file.write(f"\nAdded together with: {', '.join(others)}\n")
 
 
@@ -173,15 +173,15 @@ def ingest(source, slug, title, published="unknown", url="", root=vault.ROOT, sc
             body = render(data, original.relative_to(root))
         else:  # a page without headings still needs one to cite
             body = text if re.search(r"^#+ \S", text, re.MULTILINE) else f"# {clean(title)}\n\n{text}"
-        (root / "text" / f"{slug}.md").write_text(body, encoding="utf-8")
+        (root / "text" / f"{slug}.md").write_text(body, encoding="utf-8", newline="\n")
 
     today = date.today().isoformat()
     record.write_text(
         f'---\ntype: source\n{f"tags: [field/{field}]" + chr(10) if field else ""}title: "{clean(title)}"\npublished: "{clean(published)}"\n'
         f'url: "{clean(url)}"\nretrieved: {today}\nfile: raw/{original.name}\n'
         f"sha256: {vault.sha256(original)}\n---\n\n# {clean(title)}\n\n"
-        f"Original: [[raw/{original.name}]]\n", encoding="utf-8")
-    with (root / "wiki/log.md").open("a", encoding="utf-8") as log:
+        f"Original: [[raw/{original.name}]]\n", encoding="utf-8", newline="\n")
+    with (root / "wiki/log.md").open("a", encoding="utf-8", newline="\n") as log:
         log.write(f"- {today}: added source [[{slug}]] ({clean(title)})\n")
     return original
 

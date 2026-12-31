@@ -3,6 +3,7 @@ import functools
 import hashlib
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,6 +16,14 @@ PATIENT = re.compile(
     r"|(?:환자|병록|차트)\s*(?:등록)?\s*번호\s*[:：]?\s*\d[\d -]{4,}"
     r"|생년월일\s*[:：]?\s*\d{2,4}\s*[년/.-]\s*\d{1,2}\s*[월/.-]\s*\d{1,2}"
     r"|(?<!\d)\d{2}[01]\d[0-3]\d\s*-\s*[1-8]\d{6}(?!\d)", re.IGNORECASE)
+
+
+# On Windows, a helper program must not open a black window, and output is UTF-8 also where the system uses another code.
+QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+if sys.platform == "win32":
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
 
 
 def read(path):
@@ -45,6 +54,6 @@ def sha256(path):
 
 @functools.lru_cache
 def pdf_pages(path):
-    out = subprocess.run(["pdfinfo", str(path)], capture_output=True, text=True, check=False).stdout
+    out = subprocess.run(["pdfinfo", str(path)], capture_output=True, text=True, errors="replace", check=False, **QUIET).stdout
     match = re.search(r"Pages:\s+(\d+)", out)
     return int(match[1]) if match else 0

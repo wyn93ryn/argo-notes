@@ -5,6 +5,7 @@ import tomllib
 from pathlib import Path
 
 import segno
+import vault
 from look import theme
 from look.pixels import PixelButton
 from PySide6.QtCore import Qt, QTimer
@@ -28,7 +29,7 @@ def facts(home=HOME):
     repository = web_address(urls.get("Repository", ""))
     if not repository and (home / ".git").exists():
         try:
-            asked = subprocess.run(["git", "-C", str(home), "remote", "get-url", "origin"], capture_output=True, text=True, check=False, timeout=5)
+            asked = subprocess.run(["git", "-C", str(home), "remote", "get-url", "origin"], capture_output=True, text=True, check=False, timeout=5, **vault.QUIET)
             repository = web_address(asked.stdout)
         except (OSError, subprocess.TimeoutExpired):
             pass

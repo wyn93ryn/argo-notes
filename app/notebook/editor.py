@@ -101,16 +101,16 @@ def write(path, data, old):
         if not os.access(target, os.W_OK):
             raise PermissionError("the file is read-only")
     # Shortened, as a name holds 255 bytes
-    part = target.with_name(os.fsdecode(os.fsencode(f".{target.name}")[:250]) + ".part")
+    part = target.with_name(os.fsencode(f".{target.name}")[:250].decode("utf-8", "ignore") + ".part")
     part.unlink(missing_ok=True)
     try:
-        with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666 if mode is None else 0o600),
+        with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o666 if mode is None else 0o600),
                        "wb") as file:
             file.write(data)
             file.flush()
             os.fsync(file.fileno())
-            if mode is not None:
-                os.fchmod(file.fileno(), mode)
+        if mode is not None:
+            os.chmod(part, mode)
         if old is None:
             try:
                 os.link(part, target)  # unlike a rename, never replaces a file

@@ -300,7 +300,7 @@ class LibraryTab:
             f"Did you check this against the original source?\n\n{lines[number]}")
         if answer == QMessageBox.Yes:
             lines[number] = lines[number].replace("⚠️ verify", f"✅ verified {date.today()}", 1)
-            page.write_text("\n".join(lines), encoding="utf-8")
+            page.write_text("\n".join(lines), encoding="utf-8", newline="\n")
             if note:
                 self.take_up()
             else:
@@ -316,7 +316,7 @@ class LibraryTab:
         text = vault.read(path)
         value = "true" if on else "false"
         path.write_text(re.sub(r"^memorize:.*$", f"memorize: {value}", text, count=1,
-                                    flags=re.MULTILINE), encoding="utf-8")
+                                    flags=re.MULTILINE), encoding="utf-8", newline="\n")
         self.refresh()
 
     def show_library(self):

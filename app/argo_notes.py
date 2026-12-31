@@ -16,7 +16,7 @@ from library import lessons
 from look import looks, theme
 from look.pixels import PixelButton, PixelChoice, PixelTabs
 from planner import model
-from PySide6.QtCore import QEvent, QSettings, Qt, QTimer, QUrl
+from PySide6.QtCore import QEvent, QObject, QSettings, Qt, QTimer, QUrl
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -40,6 +40,30 @@ from tabs.review import ReviewTab
 from tabs.settings import SettingsTab
 from tabs.trees import Trees
 from timer.bar import TimerBar
+
+
+class Addresses(QObject):
+    """On macOS an argo-notes:// address comes as an event, not as an argument."""
+
+    def __init__(self, go):
+        super().__init__()
+        self.go = go
+
+    def eventFilter(self, _object, event):
+        if event.type() == QEvent.FileOpen:
+            self.go(event.url().toString(QUrl.FullyEncoded))
+            return True
+        return False
+
+
+def prepare():
+    """What differs between systems, before anything starts."""
+    os.environ.setdefault("PYTHONUTF8", "1")  # for the scripts Argo starts
+    if sys.platform == "darwin":  # an app opened from the Dock does not know where Homebrew puts programs
+        os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", ""), "/opt/homebrew/bin", "/usr/local/bin"])
+    elif sys.platform == "win32":  # or the taskbar would show Python's picture
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("argo-notes")
 
 
 class Window(LibraryTab, Trees, NotebookTab, Files, KrrTab, Lessons, PlannerTab, AddingTab, ReviewTab, HealthTab, ClaudeTab, SettingsTab, QMainWindow):
@@ -292,7 +316,7 @@ class Window(LibraryTab, Trees, NotebookTab, Files, KrrTab, Lessons, PlannerTab,
         self.listening = self.checking = None
         if self.reader:
             self.reader.blockSignals(True)
-            self.reader.terminate()
+            common.end(self.reader)
             self.reader.waitForFinished(5000)  # it clears its temporary files
         if self.listener:
             self.listener.close()
@@ -300,6 +324,7 @@ class Window(LibraryTab, Trees, NotebookTab, Files, KrrTab, Lessons, PlannerTab,
 
 
 def main():
+    prepare()
     token = address.launch_token()
     app = QApplication(sys.argv)
     app.setApplicationName("Argo Notes")
@@ -316,6 +341,8 @@ def main():
     window = Window()
     window.listener = listener
     listener.received.connect(window.go)
+    addresses = Addresses(window.go)
+    app.installEventFilter(addresses)
     if url:
         QTimer.singleShot(0, lambda: window.go(url))
     else:

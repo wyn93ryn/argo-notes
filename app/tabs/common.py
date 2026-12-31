@@ -1,5 +1,6 @@
 """What the parts of the window share: the vault, buttons and icons, and slow work beside the window."""
 import os
+import sys
 from pathlib import Path
 
 from look.pixels import PixelButton
@@ -60,6 +61,14 @@ class Work(QThread):
             found = error
         if not self.isInterruptionRequested():
             self.done.emit(found)
+
+
+def end(process):
+    """Ask a program to stop. Windows cannot ask one without a window, so there it is ended at once."""
+    if sys.platform == "win32":
+        process.kill()
+    else:
+        process.terminate()
 
 
 def count_of(number, what):

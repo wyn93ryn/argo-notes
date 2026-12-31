@@ -77,7 +77,7 @@ def check(root, today):
     errors, warnings = [], []
 
     def add(bucket, code, path, message, line=0):
-        bucket.append({"code": code, "file": str(path.relative_to(root)), "line": line,
+        bucket.append({"code": code, "file": path.relative_to(root).as_posix(), "line": line,
                        "message": message})
 
     linked = set()

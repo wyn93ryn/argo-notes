@@ -11,12 +11,21 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "app"), str(REPO / "scripts")]
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-CONFIG = tempfile.TemporaryDirectory()
+CONFIG = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+POSIX = pytest.mark.skipif(sys.platform == "win32", reason="uses a shell script or rights that Windows does not have")
 os.environ["XDG_CONFIG_HOME"] = CONFIG.name  # where the app remembers which folders are open
 for token in ("XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"):  # of the terminal the tests run in
     os.environ.pop(token, None)
 
 FOLDERS = ("wiki", "notes", "raw", "cards", "review", "decisions", "text")
+
+if not sys.platform.startswith("linux"):  # settings are not in files there, and the user's own must stay as they are
+    from PySide6 import QtCore
+
+    class Settings(QtCore.QSettings):
+        def __init__(self, *_names):
+            super().__init__(str(Path(CONFIG.name) / "argo-notes.ini"), QtCore.QSettings.IniFormat)
+    QtCore.QSettings = Settings
 
 # As korean-lesson-stt's to_md writes it.
 LESSON = """---
@@ -45,7 +54,9 @@ YouTube 강의를 자동으로 받아쓴 글이라 틀린 곳이 있을 수 있�
 @pytest.fixture(scope="session")
 def qapp():
     from PySide6.QtWidgets import QApplication
-    return QApplication.instance() or QApplication([])
+    app = QApplication.instance() or QApplication([])
+    yield app
+    app.clipboard().clear()  # what Python put there must not outlive Python: it would crash at the end
 
 
 def wait_until(condition, milliseconds=2000):

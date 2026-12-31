@@ -38,7 +38,7 @@ def render(data, origin):
 def main(path):
     src = Path(path)
     dest = Path("text") / f"{src.stem}.md"
-    dest.write_text(render(src.read_bytes(), src), encoding="utf-8")
+    dest.write_text(render(src.read_bytes(), src), encoding="utf-8", newline="\n")
     print(dest)
 
 

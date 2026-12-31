@@ -195,7 +195,7 @@ class NotebookTab:
     def select_note(self):
         """Select the note that is shown."""
         if self.note and self.note.is_file() and self.note.is_relative_to(common.ROOT):
-            self.notes_tree.show_row("page", str(self.note.relative_to(common.ROOT)))
+            self.notes_tree.show_row("page", self.note.relative_to(common.ROOT).as_posix())
         else:
             self.notes_tree.blockSignals(True)
             self.notes_tree.setCurrentItem(None)
@@ -224,7 +224,7 @@ class NotebookTab:
         """The notes selected, also those in selected folders; else the one that is shown."""
         chosen = [x.data(0, VALUE) for x in self.notes_tree.selectedItems()]
         if not chosen and self.note and self.note.is_relative_to(common.ROOT):
-            return [str(self.note.relative_to(common.ROOT))]
+            return [self.note.relative_to(common.ROOT).as_posix()]
         return self.notes_in(chosen)
 
     def notes_in(self, files):
@@ -247,7 +247,7 @@ class NotebookTab:
         """Show these notes in the Library under this field, or with "" no longer."""
         self.tell("")
         mine = self.note and any(common.ROOT / x == self.note for x in files)
-        if mine and not self.put_down(str(self.note.relative_to(common.ROOT))):
+        if mine and not self.put_down(self.note.relative_to(common.ROOT).as_posix()):
             return
         done, failed = [], []
         for file in files:

@@ -1,0 +1,8 @@
+# The same bytes on every system
+* text=auto eol=lf
+*.ttf binary
+*.traineddata binary
+*.png binary
+*.pdf binary
+*.ico binary
+*.icns binary

@@ -19,10 +19,14 @@ os.environ.setdefault("OMP_THREAD_LIMIT", "1")  # two pages at a time are quicke
 FEW = 50  # a page with a picture and fewer letters than this may be a scan
 
 
+# How to get poppler, which reads PDFs
+GET = {"darwin": "brew install poppler", "win32": "winget install oschwartz10612.Poppler"}.get(sys.platform, "sudo apt install poppler-utils")
+
+
 def run(*command):
     if not shutil.which(command[0]):
-        raise RuntimeError(f"{command[0]} is missing: sudo apt install poppler-utils")
-    done = subprocess.run(command, capture_output=True, check=False)
+        raise RuntimeError(f"{command[0]} is missing: {GET}")
+    done = subprocess.run(command, capture_output=True, check=False, **vault.QUIET)
     if done.returncode:
         problem = done.stderr.decode(errors="replace")
         if "password" in problem.lower():

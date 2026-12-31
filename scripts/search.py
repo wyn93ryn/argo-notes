@@ -26,7 +26,7 @@ def search(query, root=vault.ROOT):
         if all(counts):
             line = next((ln for ln in body.splitlines()
                          if not ln.startswith(("#", "[^")) and any(t in ln.lower() for t in terms)), "")
-            hits.append({"file": str(path.relative_to(root)), "title": title,
+            hits.append({"file": path.relative_to(root).as_posix(), "title": title,
                          "snippet": line.strip()[:160], "score": sum(counts)})
     return sorted(hits, key=lambda h: -h["score"])
 

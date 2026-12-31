@@ -1491,7 +1491,7 @@ def main():
     for name, rows in art.items():
         assert len({len(r) for r in rows}) == 1, f"{name}: uneven rows"
         title = {"mascot": "Hippocampus mascot with a dragon wing", "logo": "Twin stars logo"}.get(name, f"{name} icon")
-        (OUT / f"{name}.svg").write_text(svg(rows, title), encoding="utf-8")
+        (OUT / f"{name}.svg").write_text(svg(rows, title), encoding="utf-8", newline="\n")
     if "--preview" in sys.argv:
         preview(art, Path("docs/pixel-preview.png"))
     print(f"wrote {len(art)} SVGs to {OUT}")

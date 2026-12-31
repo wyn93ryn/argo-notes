@@ -56,7 +56,7 @@ def linked_from(root, file, renamed):
                 continue
             if any(x == name or x.startswith(f"{file}/") or (renamed and x == Path(name).name and file != name)
                    for x in targets):
-                found.append(str(path.relative_to(root)))
+                found.append(path.relative_to(root).as_posix())
     return found
 
 
@@ -92,7 +92,7 @@ def relink(root, old, new, alone):
                 done = False
                 if not path.is_file():
                     continue
-            (changed if done else failed).append(str(path.relative_to(root)))
+            (changed if done else failed).append(path.relative_to(root).as_posix())
     return changed, failed
 
 
