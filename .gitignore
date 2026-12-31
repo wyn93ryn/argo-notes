@@ -1,0 +1,16 @@
+__pycache__/
+.venv/
+.obsidian/workspace*
+.claude/settings.local.json
+.pytest_cache/
+.ruff_cache/
+home.md
+# This repository is public. Git does not back these up.
+# Copyrighted sources and their reading copies
+raw/
+text/
+# The user's own: notes, decisions, reviews of the week and year, and the state of the cards
+notes/
+decisions/
+years/
+review/
