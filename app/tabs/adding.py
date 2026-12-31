@@ -248,7 +248,7 @@ class AddingTab:
         self.reader = QProcess(self)
         self.reader.finished.connect(lambda code, status: self.scan_read(code, status, then, failed, arguments[-1]))
         self.reader.readyReadStandardError.connect(self.show_reading)
-        self.said = ""
+        self.said, self.stopped = "", False
         self.added.setText("This PDF has scanned pages. They are read on this computer…")
         self.add_button.setEnabled(False)
         for widget in self.claude_buttons:
@@ -280,7 +280,7 @@ class AddingTab:
         if code == 0 and status == QProcess.NormalExit:
             self.stored(Path(file), then, field)
         else:
-            reason = (self.said.strip().splitlines() or ["it could not be read"])[-1].removeprefix("ingest failed: ")
+            reason = "stopped" if self.stopped else (self.said.strip().splitlines() or ["it could not be read"])[-1].removeprefix("ingest failed: ")
             failed(reason)
 
     def reads(self):
@@ -289,4 +289,5 @@ class AddingTab:
     def stop_reader(self):
         if self.reader:
             self.queue = self.queue[:1]  # the others are not begun
+            self.stopped = True  # on Windows the program cannot say so itself
             common.end(self.reader)

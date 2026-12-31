@@ -309,7 +309,11 @@ def test_a_killed_process_does_not_block_the_next(qapp, name, start):
     killed.kill()
     killed.wait()
     assert sys.platform == "win32" or (Path(QDir.tempPath()) / name).exists()
-    listener = Listener(name)
+    for _ in range(50 if sys.platform == "win32" else 1):  # Windows frees the lock a little later
+        listener = Listener(name)
+        if listener.listening:
+            break
+        wait(100)
     assert listener.listening
     listener.close()
 

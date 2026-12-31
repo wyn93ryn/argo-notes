@@ -125,3 +125,10 @@ def test_times_in_a_real_lesson_become_links(lesson_folder):
     link = "[0:00:00](https://www.youtube.com/watch?v=abcdefghijk&t=0s)"
     assert f"## {link}\n" in out
     assert f"{link} 안녕하세요." in out
+
+
+def test_names_that_windows_does_not_take(monkeypatch):
+    assert lessons.file_name("etc.") == "etc." and lessons.file_name("Con") == "Con"
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert [lessons.file_name(x) for x in ("etc.", "Con", "nul.txt", "Unit 1: what?", "Control", "...")] == [
+        "etc", "Con_", "nul.txt_", "Unit 1 what", "Control", ""]

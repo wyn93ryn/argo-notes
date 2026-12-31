@@ -149,7 +149,7 @@ def move(root, file, folder):
 def rename(root, file, name):
     """A note gets the new name as file name, and as title if it has one. The rest of its text stays."""
     path, note = Path(root) / file, not (Path(root) / file).is_dir()
-    target = f"{Path(file).parent}/{_name(name)}" + (".md" if note else "")
+    target = f"{Path(file).parent.as_posix()}/{_name(name)}" + (".md" if note else "")
     if target != file:
         file = _put(root, file, target)
         path = Path(root) / file

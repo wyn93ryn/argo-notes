@@ -42,13 +42,53 @@ jobs:
       - run: uv sync
       - name: Tests, a third of the files
         run: uv run pytest -c /dev/null --rootdir . -p no:cacheprovider -q $(ls app/tests/test_*.py | awk "NR % 3 == ${{ matrix.part }}")
-      - name: Install and remove
-        if: matrix.part == 0 && runner.os != 'Windows'
-        run: ./install.sh && ./install.sh --remove
-      - name: Install and remove on Windows
-        if: matrix.part == 0 && runner.os == 'Windows'
+      - name: Install, open, follow an address, remove (Linux)
+        if: ${{ !cancelled() && matrix.part == 0 && runner.os == 'Linux' }}
+        run: |
+          ./install.sh
+          timeout 10 .venv/bin/python app/argo_notes.py || test $? = 124
+          ./install.sh --remove
+      - name: Install, open, follow an address, remove (macOS)
+        if: ${{ !cancelled() && matrix.part == 0 && runner.os == 'macOS' }}
+        run: |
+          unset QT_QPA_PLATFORM
+          ./install.sh
+          open "$HOME/Applications/Argo Notes.app"
+          sleep 12
+          pgrep -fl app/argo_notes.py
+          open "argo-notes://open?file=wiki%2Fadaptive-platform-trials.md"
+          sleep 6
+          pgrep -fl app/argo_notes.py
+          test "$(pgrep -f app/argo_notes.py | wc -l)" -eq 1
+          screencapture -x screen.png
+          pkill -f app/argo_notes.py
+          ./install.sh --remove
+      - name: Install, open, follow an address, remove (Windows)
+        if: ${{ !cancelled() && matrix.part == 0 && runner.os == 'Windows' }}
         shell: pwsh
         run: |
-          ./install.ps1
-          (Get-ItemProperty "HKCU:\Software\Classes\argo-notes\shell\open\command")."(Default)"
-          ./install.ps1 -Remove
+          Remove-Item Env:QT_QPA_PLATFORM, Env:QT_QPA_FONTDIR
+          powershell -ExecutionPolicy Bypass -File install.ps1
+          function Argo { @(Get-CimInstance Win32_Process -Filter "Name like 'python%'" | Where-Object CommandLine -like "*argo_notes.py*") }
+          Start-Process (Join-Path ([Environment]::GetFolderPath("Programs")) "Argo Notes.lnk")
+          Start-Sleep 12
+          $before = Argo; $before | Format-List ProcessId, ParentProcessId, CommandLine
+          if (-not $before) { throw "Argo did not stay open" }
+          Start-Process "argo-notes://open?file=wiki%2Fadaptive-platform-trials.md"
+          Start-Sleep 8
+          $after = Argo
+          if ($after.Count -ne $before.Count) { throw "a second Argo stayed open" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD\screen.png")
+          $after | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          powershell -ExecutionPolicy Bypass -File install.ps1 -Remove
+      - name: Keep the screenshot
+        if: always() && matrix.part == 0 && runner.os != 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-${{ matrix.os }}
+          path: screen.png
+          if-no-files-found: ignore

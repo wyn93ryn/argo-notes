@@ -765,3 +765,16 @@ def test_no_second_window_if_the_first_does_not_answer(start):
                          "address.Listener = type('L', (), {'__init__': lambda s, n: None, 'listening': False})"
                    ).communicate(timeout=20)
     assert out.startswith("BOX") and "READY" not in out
+
+
+def test_an_address_comes_as_an_event_on_macos(qapp):
+    from argo_notes import Addresses
+    from PySide6.QtGui import QFileOpenEvent
+    addresses = Addresses()
+    qapp.installEventFilter(addresses)
+    try:
+        assert addresses.first(50) == ""
+        QApplication.postEvent(qapp, QFileOpenEvent(QUrl("argo-notes://open?file=notes%2F%ED%95%9C.md")))
+        assert address.parse(addresses.first()) == ("open", "notes/한.md")
+    finally:
+        qapp.removeEventFilter(addresses)

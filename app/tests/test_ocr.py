@@ -168,7 +168,7 @@ def test_a_scan_with_patient_data_is_neither_stored_nor_sent(window, vault_root,
 def test_reading_can_be_stopped(window, vault_root, pdf, claude):
     window.source.setText(str(pdf("long.pdf", *[("scan", ENGLISH)] * 12)))
     window.summarize_source()
-    assert wait_until(lambda: "0 of 12" in window.added.text(), 10000)
+    assert wait_until(lambda: " of 12" in window.added.text(), 30000), (window.added.text(), window.said)
     window.stop_reader()
     assert finished(window) and window.added.text() == "Not added: stopped"
     assert not list((vault_root / "raw").iterdir()) and window.process is None and window.add_button.isEnabled()

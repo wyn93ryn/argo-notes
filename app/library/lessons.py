@@ -1,12 +1,14 @@
 """Lessons written by Korean Lesson STT, and the notes made from them. Transcripts are only read."""
 import os
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import vault
 
 ID = re.compile(r"[\w-]{11}", re.ASCII)
+DEVICE = re.compile(r"con|prn|aux|nul|(?:com|lpt)[0-9¹²³]", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -120,7 +122,11 @@ def new_note(lesson, today):
 def file_name(title):
     """A name that [[links]] can hold and Patio does not skip; empty if nothing of the title can be used."""
     name = " ".join(re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f\x7f-\x9f]', " ", title).split()).lstrip("._ ")
-    return name.encode()[:200].decode(errors="ignore").strip()  # a file name holds 255 bytes
+    name = name.encode()[:200].decode(errors="ignore").strip()  # a file name holds 255 bytes
+    if sys.platform == "win32":  # there no name ends with a dot, and some names are those of devices
+        name = name.rstrip(". ")
+        name += "_" if DEVICE.fullmatch(name.partition(".")[0].strip()) else ""
+    return name
 
 
 def note_path(root, title, folder="notes"):

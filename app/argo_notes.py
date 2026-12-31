@@ -16,7 +16,16 @@ from library import lessons
 from look import looks, theme
 from look.pixels import PixelButton, PixelChoice, PixelTabs
 from planner import model
-from PySide6.QtCore import QEvent, QObject, QSettings, Qt, QTimer, QUrl
+from PySide6.QtCore import (
+    QEvent,
+    QEventLoop,
+    QObject,
+    QSettings,
+    Qt,
+    QTimer,
+    QUrl,
+    Signal,
+)
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -43,17 +52,25 @@ from timer.bar import TimerBar
 
 
 class Addresses(QObject):
-    """On macOS an argo-notes:// address comes as an event, not as an argument."""
+    """On macOS an argo-notes:// address comes as an event soon after the start, not as an argument."""
 
-    def __init__(self, go):
-        super().__init__()
-        self.go = go
+    came = Signal(str)
 
     def eventFilter(self, _object, event):
         if event.type() == QEvent.FileOpen:
-            self.go(event.url().toString(QUrl.FullyEncoded))
+            self.came.emit(event.url().toString(QUrl.FullyEncoded))
             return True
         return False
+
+    def first(self, milliseconds=500):
+        """The address that this start is for, or nothing."""
+        found, loop = [], QEventLoop()
+        self.came.connect(found.append)
+        self.came.connect(loop.quit)
+        QTimer.singleShot(milliseconds, loop.quit)
+        loop.exec()
+        self.came.disconnect()
+        return next(iter(found), "")
 
 
 def prepare():
@@ -330,6 +347,10 @@ def main():
     app.setApplicationName("Argo Notes")
     app.setDesktopFileName("argo-notes")
     url = next(iter(app.arguments()[1:]), "")
+    if sys.platform == "darwin":  # only there, as it sees every event
+        addresses = Addresses()
+        app.installEventFilter(addresses)
+        url = url or addresses.first()
     if address.hand_over(address.NAME, url, token):
         return
     listener = address.Listener(address.NAME)
@@ -341,8 +362,8 @@ def main():
     window = Window()
     window.listener = listener
     listener.received.connect(window.go)
-    addresses = Addresses(window.go)
-    app.installEventFilter(addresses)
+    if sys.platform == "darwin":
+        addresses.came.connect(window.go, Qt.QueuedConnection)  # a receiver may open a dialog
     if url:
         QTimer.singleShot(0, lambda: window.go(url))
     else:
