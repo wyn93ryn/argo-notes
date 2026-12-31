@@ -1,9 +1,9 @@
+import json
 import os
 import socket
 import stat
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 from urllib.parse import quote
@@ -11,20 +11,25 @@ from urllib.parse import quote
 import address
 import pytest
 from address import END, NAME, Listener, launch_token, parse
-from conftest import POSIX, wait, wait_until
+from conftest import POSIX, REPO, wait, wait_until
 from PySide6.QtCore import QDir
+
+LINUX = sys.platform.startswith("linux")
+WAITS = pytest.mark.skipif(not LINUX, reason="only there does a message wait in the socket while nobody reads")
 
 
 def hand_over(*given):
-    """As between two processes: elsewhere than on Linux, a message waits until the other side reads it."""
-    if sys.platform.startswith("linux"):
+    """Elsewhere than on Linux from another process, as in use: there a message waits until the other side reads it."""
+    if LINUX:
         return address.hand_over(*given)
-    said = []
-    thread = threading.Thread(target=lambda: said.append(address.hand_over(*given)))
-    thread.start()
-    wait_until(lambda: said, 12000)
-    thread.join()
-    return said[0]
+    code = ("import json, sys; sys.path[:0] = sys.argv[1:]; from PySide6.QtCore import QCoreApplication; app = QCoreApplication([]); "
+            "from address import hand_over; print(hand_over(*json.loads(sys.stdin.read())))")
+    with subprocess.Popen([sys.executable, "-c", code, str(REPO / "app"), str(REPO / "scripts")],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
+        process.stdin.write(json.dumps(given))
+        process.stdin.close()
+        wait_until(lambda: process.poll() is not None, 15000)
+        return process.stdout.read().strip() == "True"
 
 
 def test_only_vault_pages_and_lessons():
@@ -172,6 +177,7 @@ def test_the_token_of_this_start(monkeypatch):
     assert os.environ["XDG_ACTIVATION_TOKEN"] == "two words"  # only read
 
 
+@WAITS
 def test_nothing_arrives_after_closing(qapp, name):
     listener, got = Listener(name), []
     listener.received.connect(lambda message, token: (got.append(message), listener.close()))
@@ -219,8 +225,8 @@ def test_a_listener_that_does_not_answer_does_not_hold_us_up(qapp, name):
         silent.listen()
         try:
             start = time.monotonic()
-            assert hand_over(name, "x") is True  # buffered for when it wakes
-            assert hand_over(name, "x" * 10_000_000) is False  # more than the socket can buffer
+            assert address.hand_over(name, "x") is True  # buffered for when it wakes
+            assert address.hand_over(name, "x" * 10_000_000) is False  # more than the socket can buffer
             assert time.monotonic() - start < 2
         finally:
             path.unlink()
@@ -242,7 +248,7 @@ def test_a_second_listener_leaves_the_first_alone(qapp, name):
     third.close()
 
 
-@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="only there does a message wait in the socket")
+@WAITS
 def test_a_listener_too_busy_to_answer_keeps_its_name(qapp, name):
     first, got = Listener(name), []
     first.received.connect(lambda message, token: got.append(message))

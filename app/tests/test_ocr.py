@@ -1,8 +1,10 @@
 """Reading scanned PDFs, and summarizing PDFs into the Library."""
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import ingest
 import ocr
@@ -14,6 +16,10 @@ from PySide6.QtGui import QFont, QImage, QPageSize, QPainter, QPdfWriter
 
 ENGLISH = "Blood pressure targets\nBelow 140/90 mmHg for adults under 80.\nThis page is only a picture of a printed sheet."
 KOREAN = "인공지능 강의 노트\n변수는 값을 저장하는 이름입니다.\n오늘은 파이썬을 배웁니다."
+
+# Pages drawn once, so that each system reads the same picture. Made anew with KEEP_SCANS=1, after deleting them.
+SCANS = Path(__file__).parent / "scans"
+WHICH = shutil.which  # the window of the tests has another
 
 
 @pytest.fixture
@@ -31,13 +37,18 @@ def pdf(qapp, tmp_path):
             place, font = QRect(100, 100, 1300, 1900), QFont("Noto Sans CJK KR")
             font.setPixelSize(40)
             font.setHintingPreference(QFont.PreferDefaultHinting)  # not that of the pixel letters
-            if kind == "scan":
+            kept = SCANS / f"{hashlib.sha256(words.encode()).hexdigest()[:12]}.png"
+            if kind == "scan" and kept.exists():
+                painter.drawImage(0, 0, QImage(str(kept)))
+            elif kind == "scan":
                 picture = QImage(1500, 2100, QImage.Format_Grayscale8)
                 picture.fill(Qt.white)
                 pen = QPainter(picture)
                 pen.setFont(font)
                 pen.drawText(place, Qt.TextWordWrap, words)
                 pen.end()
+                if os.environ.get("KEEP_SCANS"):
+                    picture.save(str(kept))
                 painter.drawImage(0, 0, picture)
             else:
                 painter.setFont(font)
@@ -54,12 +65,11 @@ def claude(monkeypatch, tmp_path, vault_root):
     commands.mkdir(parents=True)
     (commands / "summarize.md").write_text("Summarize $ARGUMENTS")
     (vault_root / "wiki/sources").mkdir(exist_ok=True)
-    program = tmp_path / "claude"
-    program.write_text(f'#!{sys.executable}\nimport pathlib, sys\nname = sys.argv[1].split("raw/")[1].split(".")[0]\n'
+    program = tmp_path / "claude.py"
+    program.write_text('import pathlib, sys\nname = sys.argv[1].split("raw/")[1].split(".")[0]\n'
                        'pathlib.Path(f"wiki/summary-{name}.md").write_text(f"# Summary of {name}\\n")\nprint("ok")\n')
-    program.chmod(0o755)
-    monkeypatch.setattr(shutil, "which", lambda name: str(program) if name == "claude" else f"/usr/bin/{name}")
-    monkeypatch.setattr("tabs.claude.claude_args", lambda prompt, write: [prompt])
+    monkeypatch.setattr(shutil, "which", lambda name: sys.executable if name.startswith("claude") else WHICH(name))
+    monkeypatch.setattr("tabs.claude.claude_args", lambda prompt, write: [str(program), prompt])
 
 
 def finished(window):

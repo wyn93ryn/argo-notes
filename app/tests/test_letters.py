@@ -126,7 +126,7 @@ def test_code_has_letters_of_one_width(qapp):
 def test_without_the_files_the_chosen_font_is_used(qapp, monkeypatch):
     monkeypatch.setattr(theme, "pixel_fonts", set)
     font = theme.text_font()
-    assert font.family() == "DejaVu Sans" and font.pixelSize() == 14 and font.styleStrategy() == QFont.NoAntialias
+    assert font.family() == (looks.Look().font or looks.system_font()) and font.pixelSize() == 14 and font.styleStrategy() == QFont.NoAntialias
 
 
 def test_signs_in_the_report_are_pictures_of_ours(window, vault_root):

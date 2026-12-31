@@ -1,15 +1,17 @@
 """The KRR tab: core words and sentences, and the pictures that come from them."""
 import json
 import shutil
+import sys
 import time
 
 import argo_notes
 import pytest
-from conftest import POSIX, wait_until
+from conftest import wait_until
 from krr import analysis, panel
 from PySide6.QtCore import QPoint, Qt, QUrl
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
+from tabs import claude
 
 TEXT = """---
 title: Blood pressure
@@ -197,14 +199,15 @@ def test_it_is_kept_as_a_note_and_none_is_replaced(window, view, vault_root):
     assert "[[wiki/bp|Blood pressure]]" in text and "- exercise → *lowers* → " in text and "**Cause:** because arteries stiffen." in text
 
 
-@POSIX
 def test_asking_claude(window, view, monkeypatch, tmp_path):
-    fake = tmp_path / "claude"
+    fake = tmp_path / "claude.py"
     said = tmp_path / "said"
     said.write_text(answer(view.made))
-    fake.write_text(f'#!/bin/sh\necho "$@" > {tmp_path}/args\ncat {said}\n')
-    fake.chmod(0o755)
-    monkeypatch.setattr(shutil, "which", lambda name: str(fake))
+    fake.write_text("import pathlib, sys\nhere = pathlib.Path(__file__).parent\n(here / 'args').write_text(' '.join(sys.argv[1:]), encoding='utf-8')\n"
+                    "sys.stdout.buffer.write((here / 'said').read_bytes())\n")
+    usual = claude.claude_args
+    monkeypatch.setattr(shutil, "which", lambda name: sys.executable)
+    monkeypatch.setattr(claude, "claude_args", lambda *given: [str(fake), *usual(*given)])
     view.closer.click()
     assert not view.closer.isEnabled() and window.tabs.currentWidget() is view
     assert wait_until(lambda: view.made.by == "Claude", 5000)

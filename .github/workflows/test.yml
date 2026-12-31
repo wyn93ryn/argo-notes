@@ -4,6 +4,9 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   app:
     strategy:
@@ -32,7 +35,10 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           choco install poppler dejavufonts -y --no-progress
-          echo 'QT_QPA_FONTDIR=C:\Windows\Fonts' >> "$GITHUB_ENV"  # without a screen Qt does not look there itself
+          mkdir -p "$RUNNER_TEMP/fonts"  # without a screen Qt takes fonts only from a folder it is told
+          cp /c/Windows/Fonts/*.tt[fc] "$RUNNER_TEMP/fonts/"
+          find /c/ProgramData/chocolatey/lib/dejavufonts -name '*.ttf' -exec cp {} "$RUNNER_TEMP/fonts/" \;
+          echo "QT_QPA_FONTDIR=$(cygpath -w "$RUNNER_TEMP/fonts")" >> "$GITHUB_ENV"
       - run: uv sync
       - name: Tests, a third of the files
         run: uv run pytest -c /dev/null --rootdir . -p no:cacheprovider -q $(ls app/tests/test_*.py | awk "NR % 3 == ${{ matrix.part }}")

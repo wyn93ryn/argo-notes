@@ -1,8 +1,9 @@
 """Pixel symbols in notes, and Claude's creature."""
 import shutil
+import sys
 
 import pytest
-from conftest import POSIX, wait_until
+from conftest import wait_until
 from look import theme
 from markup import symbols
 from markup.markdown_view import render
@@ -117,14 +118,10 @@ def test_a_note_that_cannot_be_edited_takes_no_symbol(editor, tmp_path):
     assert not editor.symbol_button.isEnabled() and editor.text.toPlainText() == before
 
 
-@POSIX
 @pytest.mark.parametrize("code, words", [(0, "Done"), (3, "stopped")])
 def test_claude_moves_while_it_works(window, vault_root, monkeypatch, tmp_path, code, words):
-    program = tmp_path / "claude"
-    program.write_text(f"#!/bin/sh\nsleep 0.8\necho hello\nexit {code}\n")
-    program.chmod(0o755)
-    monkeypatch.setattr(shutil, "which", lambda name: str(program))
-    monkeypatch.setattr("tabs.claude.claude_args", lambda prompt, write: [])
+    monkeypatch.setattr(shutil, "which", lambda name: sys.executable)
+    monkeypatch.setattr("tabs.claude.claude_args", lambda prompt, write: ["-c", f"import time; time.sleep(0.8); print('hello'); raise SystemExit({code})"])
     seen, show = [], window.show_claude
     monkeypatch.setattr(window, "show_claude", lambda *a, **k: (show(*a, **k), seen.append(window.claude.property("picture"))))
     window.run_claude("x", False)
