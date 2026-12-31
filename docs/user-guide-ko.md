@@ -25,19 +25,23 @@ Argo Notes는 AI, 인문학, 의학, 항해를 공부하며 자료와 노트를 
 
 ## 1. 설치와 실행
 
-Ubuntu에서 프로젝트 폴더를 열고 터미널에 입력합니다.
+Ubuntu, macOS 15 이상, 64비트 Windows 10과 11(Intel 또는 AMD)에서 쓸 수 있습니다. 먼저 [uv](https://docs.astral.sh/uv/)를 설치합니다. 그다음 프로젝트 폴더에서 터미널(Windows는 PowerShell)을 열고 입력합니다.
 
-    ./install.sh
+| 시스템 | 명령 | 설치된 앱의 위치 |
+|---|---|---|
+| Ubuntu | `./install.sh` | 앱 메뉴 |
+| macOS | `./install.sh` | 홈 폴더의 `Applications`(응용 프로그램) |
+| Windows | `powershell -ExecutionPolicy Bypass -File install.ps1` | 시작 메뉴 |
 
-그다음 앱 메뉴에서 **Argo Notes**를 엽니다. 설치하지 않고 바로 실행하려면 `uv run app/argo_notes.py`를 입력합니다.
+설치하지 않고 바로 실행하려면 `uv run app/argo_notes.py`를 입력합니다. 설치한 뒤 프로젝트 폴더를 옮겼다면 다시 설치하세요.
 
 | 필요한 것 | 용도 | 없을 때 |
 |---|---|---|
 | `uv` | 앱 실행 | 앱을 설치하거나 실행할 수 없음 |
-| `poppler-utils` | PDF 읽기 | `sudo apt install poppler-utils` |
+| Poppler | PDF 읽기 | Ubuntu: `sudo apt install poppler-utils`<br>macOS: `brew install poppler`<br>Windows: `winget install oschwartz10612.Poppler` |
 | Claude Code (로그인된 상태) | Claude 기능 | Claude 버튼만 쓸 수 없고 나머지는 그대로 작동 |
 
-앱 메뉴에서 없애려면 `./install.sh --remove`를 입력합니다. 노트와 자료는 지워지지 않습니다.
+앱을 없애려면 `./install.sh --remove`를 입력합니다. Windows에서는 위 명령 끝에 `-Remove`를 붙입니다. 노트와 자료는 지워지지 않습니다.
 
 ## 2. 처음 10분
 
@@ -289,6 +293,8 @@ Claude의 답과 작업 결과가 나옵니다. 몇 분 걸릴 수 있으며 **S
 
 ## 11. 단축키
 
+Mac에서는 Ctrl 대신 ⌘를 누릅니다. F2, F8, F11은 fn을 함께 눌러야 할 수 있습니다.
+
 | 어디서 | 키 | 기능 |
 |---|---|---|
 | Notebook | Ctrl+S | 저장 |
@@ -337,8 +343,8 @@ Claude의 답과 작업 결과가 나옵니다. 몇 분 걸릴 수 있으며 **S
 | "Claude Code not found" | Claude Code를 설치하고 로그인합니다. |
 | Claude가 도중에 멈춤 | **Claude** 탭에서 이유를 확인합니다. |
 | "Not sent" | 환자 정보로 보이는 내용이 있어 보내지 않은 것입니다. 해당 내용을 지우세요. |
-| PDF를 읽지 못함 | `poppler-utils`가 있는지, PDF에 암호가 걸려 있지 않은지 확인합니다. |
-| 타이머에 "no sound"가 보임 | `sudo apt install alsa-utils`로 `aplay`를 설치하고 스피커를 확인합니다. |
+| PDF를 읽지 못함 | Poppler가 설치되어 있는지([1장](#1-설치와-실행)), PDF에 암호가 걸려 있지 않은지 확인합니다. |
+| 타이머에 "no sound"가 보임 | 스피커를 확인합니다. Ubuntu에서는 `sudo apt install alsa-utils`도 입력합니다. |
 | 강의가 보이지 않음 | 받아쓰기 폴더의 위치와 `ARGO_LESSONS`를 확인합니다. |
 | KRR 그림이 비어 있음 | 더 긴 글이나 다른 그림을 고릅니다. |
 | 글꼴을 바꿔도 그대로임 | **Settings**의 **Letters**를 **Smooth**로 바꿉니다. |

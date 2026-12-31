@@ -6,11 +6,12 @@ A study wiki for AI, the humanities, medicine and seaborne navigation, in plain 
 
 [User guide](docs/user-guide-en.md) ([PDF](docs/user-guide-en.pdf)) · [한국어 사용 설명서](docs/user-guide-ko.md) ([PDF](docs/user-guide-ko.pdf))
 
-## Install on Ubuntu
+## Install
 
-    ./install.sh        # then open "Argo Notes" from the app menu
+    ./install.sh    # Ubuntu, macOS
+    powershell -ExecutionPolicy Bypass -File install.ps1    # Windows
 
-Or run `uv run app/argo_notes.py`. Claude features need Claude Code, signed in.
+Or run `uv run app/argo_notes.py`. Claude features need Claude Code.
 
 ## Daily use
 

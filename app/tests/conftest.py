@@ -21,7 +21,7 @@ if sys.platform == "win32":  # as on the other systems, a test writes the line e
     write_text = Path.write_text
     Path.write_text = lambda self, data, encoding="utf-8", errors=None, newline="\n": write_text(self, data, encoding, errors, newline)
     read_text = Path.read_text
-    Path.read_text = lambda self, encoding="utf-8", errors=None, newline=None: read_text(self, encoding, errors, newline)
+    Path.read_text = lambda self, encoding="utf-8", errors=None: read_text(self, encoding, errors)
 
 FOLDERS = ("wiki", "notes", "raw", "cards", "review", "decisions", "text")
 

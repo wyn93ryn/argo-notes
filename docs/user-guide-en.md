@@ -25,19 +25,23 @@ Names of buttons and menus are in **bold**, as they appear in the app.
 
 ## 1. Install and start
 
-On Ubuntu, open a terminal in the project folder and type:
+Argo Notes runs on Ubuntu, on macOS 15 or later, and on 64-bit Windows 10 and 11 (Intel or AMD). First install [uv](https://docs.astral.sh/uv/). Then open a terminal in the project folder (on Windows: PowerShell) and type:
 
-    ./install.sh
+| System | Command | Where the app is then |
+|---|---|---|
+| Ubuntu | `./install.sh` | App menu |
+| macOS | `./install.sh` | `Applications` in your home folder |
+| Windows | `powershell -ExecutionPolicy Bypass -File install.ps1` | Start menu |
 
-Then open **Argo Notes** from the app menu. To start it without installing, type `uv run app/argo_notes.py`.
+To start it without installing, type `uv run app/argo_notes.py`. Do not move the project folder afterwards; if you do, install again.
 
 | What you need | What for | If it is missing |
 |---|---|---|
 | `uv` | Running the app | The app cannot be installed or started |
-| `poppler-utils` | Reading PDFs | `sudo apt install poppler-utils` |
+| Poppler | Reading PDFs | Ubuntu: `sudo apt install poppler-utils`<br>macOS: `brew install poppler`<br>Windows: `winget install oschwartz10612.Poppler` |
 | Claude Code, signed in | Claude features | Only the Claude buttons do not work |
 
-To remove the app from the menu, type `./install.sh --remove`. Your notes and sources are not deleted.
+To remove the app, type `./install.sh --remove`; on Windows add `-Remove` to the end of the command above. Your notes and sources are not deleted.
 
 ## 2. Your first 10 minutes
 
@@ -289,6 +293,8 @@ Press **Start** to begin, **Pause** to pause and **Reset** to go back to the beg
 
 ## 11. Keyboard shortcuts
 
+On a Mac, press ⌘ where this table says Ctrl. For F2, F8 and F11 you may have to hold fn.
+
 | Where | Key | What it does |
 |---|---|---|
 | Notebook | Ctrl+S | Save |
@@ -337,8 +343,8 @@ The app makes no backups. Copy the whole project folder to another place regular
 | "Claude Code not found" | Install Claude Code and sign in. |
 | Claude stops partway | See the **Claude** tab for the reason. |
 | "Not sent" | Something looked like patient data, so nothing was sent. Remove it. |
-| A PDF cannot be read | Check that `poppler-utils` is installed and that the PDF has no password. |
-| The timer says "no sound" | Install `aplay` with `sudo apt install alsa-utils`, and check your speakers. |
+| A PDF cannot be read | Check that Poppler is installed (see [chapter 1](#1-install-and-start)) and that the PDF has no password. |
+| The timer says "no sound" | Check your speakers. On Ubuntu, also type `sudo apt install alsa-utils`. |
 | Lessons do not appear | Check where the transcripts are, and `ARGO_LESSONS`. |
 | The KRR picture is empty | Choose a longer text or another kind of picture. |
 | A new font changes nothing | In **Settings**, set **Letters** to **Smooth**. |
