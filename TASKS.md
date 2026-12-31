@@ -58,3 +58,4 @@ Run one task's test with `uv run pytest tests/<file> -k <name>`. Tick only when 
 - [x] 51. Timer under all tabs: deep work (1 h 30 min, then a break of 15 min), count, and metronome with ticks, requested 2026-12-31. Tests in `app/tests/test_timer.py`; the ticks were not listened to.
 - [x] 52. User guide in English, `docs/user-guide-en.md`, and the Korean one brought up to date with the timer; both also as PDF, requested 2026-12-31.
 - [x] 53. Code and folders tidied before GitHub, and the name pkm replaced by argo-notes: start with `uv run app/argo_notes.py`, requested 2026-12-31. No new tests; all in `app/tests/` pass.
+- [x] 54. Argo on macOS 15 and later and on 64-bit Windows 10 and 11, requested 2026-12-31: `install.sh`, `install.ps1`, and `.github/workflows/test.yml`, which runs `app/tests/` on Ubuntu, macOS and Windows, and installs and opens Argo there. The sounds were not listened to.

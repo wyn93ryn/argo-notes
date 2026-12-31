@@ -4,6 +4,7 @@ import hashlib
 import os
 import re
 import sys
+import time
 import unicodedata
 from urllib.parse import unquote, urlsplit
 
@@ -35,8 +36,16 @@ if sys.platform == "win32":
     import msvcrt
 
     def _lock(file):
-        file.seek(0)
-        msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        end = time.monotonic() + 2  # after a crash Windows frees the lock a little later
+        while True:
+            try:
+                file.seek(0)
+                msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+                return
+            except OSError:
+                if time.monotonic() > end:
+                    raise
+                time.sleep(0.05)
 else:
     import fcntl
 
@@ -73,7 +82,7 @@ def parse(url):
         value = unquote(value, errors="strict")  # as encodeURIComponent wrote it: + stays +
     except ValueError:
         return None
-    if address.path or "&" in address.query:
+    if address.path not in ("", "/") or "&" in address.query:  # Windows puts a / before the ?
         return None
     if (address.netloc, key) == ("open", "file") and _page(value):
         return "open", value

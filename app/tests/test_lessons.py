@@ -128,6 +128,7 @@ def test_times_in_a_real_lesson_become_links(lesson_folder):
 
 
 def test_names_that_windows_does_not_take(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
     assert lessons.file_name("etc.") == "etc." and lessons.file_name("Con") == "Con"
     monkeypatch.setattr(sys, "platform", "win32")
     assert [lessons.file_name(x) for x in ("etc.", "Con", "nul.txt", "Unit 1: what?", "Control", "...")] == [

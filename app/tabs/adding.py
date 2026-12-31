@@ -261,7 +261,7 @@ class AddingTab:
 
     def show_reading(self):
         self.said += bytes(self.reader.readAllStandardError()).decode(errors="replace")
-        if found := re.findall(r"^page (\d+) of (\d+)$", self.said, re.MULTILINE):
+        if found := re.findall(r"^page (\d+) of (\d+)\r?$", self.said, re.MULTILINE):
             self.added.setText(f"Reading scanned pages on this computer: {found[-1][0]} of {found[-1][1]} done.")
             if self.queue and self.tabs.currentWidget() is self.library:
                 self.tell(f"File {self.total - len(self.queue) + 1} of {self.total} is a scan: page {found[-1][0]} of {found[-1][1]} is read. "

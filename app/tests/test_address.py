@@ -35,6 +35,7 @@ def hand_over(*given):
 def test_only_vault_pages_and_lessons():
     assert parse("argo-notes://open?file=notes%2F%ED%95%9C.md") == ("open", "notes/한.md")
     assert parse("argo-notes://open?file=wiki%2Frag.md") == ("open", "wiki/rag.md")
+    assert parse("argo-notes://open/?file=wiki%2Frag.md") == ("open", "wiki/rag.md")  # as Windows passes it on
     assert parse("argo-notes://new?lesson=abcdefghijk") == ("new", "abcdefghijk")
     for bad in ("", "https://x", "argo-notes://open?file=..%2Fx.md", "argo-notes://open?file=notes%2F..%2F..%2Fx.md",
                 "argo-notes://open?file=%2Fetc%2Fpasswd", "argo-notes://open?file=raw%2Fa.md",
@@ -309,11 +310,7 @@ def test_a_killed_process_does_not_block_the_next(qapp, name, start):
     killed.kill()
     killed.wait()
     assert sys.platform == "win32" or (Path(QDir.tempPath()) / name).exists()
-    for _ in range(50 if sys.platform == "win32" else 1):  # Windows frees the lock a little later
-        listener = Listener(name)
-        if listener.listening:
-            break
-        wait(100)
+    listener = Listener(name)
     assert listener.listening
     listener.close()
 
