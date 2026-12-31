@@ -46,7 +46,7 @@ def name(window, monkeypatch, text):
 
 
 def files(root):
-    return sorted(str(x.relative_to(root / "notes")) for x in (root / "notes").rglob("*"))
+    return sorted(x.relative_to(root / "notes").as_posix() for x in (root / "notes").rglob("*"))
 
 
 def drag(window, label):

@@ -143,8 +143,11 @@ def looks(kinds, letters):
     return made
 
 
-def lay_out(text, pieces, letters, wide, wrap, center):
-    """A text with its styles, ready to be drawn; its place as Qt counts letters is places()."""
+def lay_out(text, pieces, letters, wide, wrap, center, unseen=()):
+    """A text with its styles, ready to be drawn; its place as Qt counts letters is places().
+
+    unseen: (start, end) of what is under the cellophane. It is not drawn, as a tall letter could stick out of the cover.
+    """
     made = QTextLayout(text, letters)
     option = QTextOption(Qt.AlignHCenter if center else Qt.AlignLeft)
     option.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere if wrap else QTextOption.NoWrap)
@@ -153,6 +156,11 @@ def lay_out(text, pieces, letters, wide, wrap, center):
     for start, end, kinds in pieces:
         one = QTextLayout.FormatRange()
         one.start, one.length, one.format = at[start], at[end] - at[start], looks(kinds, letters)
+        formats.append(one)
+    for start, end in unseen:
+        one = QTextLayout.FormatRange()
+        one.start, one.length = at[start], at[end] - at[start]
+        one.format.setForeground(Qt.transparent)
         formats.append(one)
     made.setFormats(formats)
     made.beginLayout()

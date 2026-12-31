@@ -56,12 +56,12 @@ def readable(data, suffix, scans=None):
     if suffix in (".md", ".txt"):
         return data.decode("utf-8", errors="replace")
     if suffix == ".pdf":
-        with tempfile.NamedTemporaryFile(suffix=".pdf") as tmp:
-            tmp.write(data)
-            tmp.flush()
-            if scans is None and ocr.pages(tmp.name)[1]:
+        with tempfile.TemporaryDirectory() as folder:  # Windows lets no other program read a file that is open here
+            path = Path(folder) / "x.pdf"
+            path.write_bytes(data)
+            if scans is None and ocr.pages(path)[1]:
                 raise Scanned("some pages are pictures and must be read by OCR")
-            return ocr.pdf_text(tmp.name, scans)
+            return ocr.pdf_text(path, scans)
     if suffix in (".html", ".htm"):
         parser = Headings()
         parser.feed(data.decode("utf-8", errors="replace"))

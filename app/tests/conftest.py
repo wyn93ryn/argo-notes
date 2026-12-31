@@ -17,6 +17,12 @@ os.environ["XDG_CONFIG_HOME"] = CONFIG.name  # where the app remembers which fol
 for token in ("XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"):  # of the terminal the tests run in
     os.environ.pop(token, None)
 
+if sys.platform == "win32":  # as on the other systems, a test writes the line ends that it says
+    write_text = Path.write_text
+    Path.write_text = lambda self, data, encoding="utf-8", errors=None, newline="\n": write_text(self, data, encoding, errors, newline)
+    read_text = Path.read_text
+    Path.read_text = lambda self, encoding="utf-8", errors=None, newline=None: read_text(self, encoding, errors, newline)
+
 FOLDERS = ("wiki", "notes", "raw", "cards", "review", "decisions", "text")
 
 if not sys.platform.startswith("linux"):  # settings are not in files there, and the user's own must stay as they are

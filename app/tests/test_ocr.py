@@ -96,6 +96,7 @@ def test_a_font_that_nobody_can_read_needs_ocr():
     assert ocr.broken("\ue001\ue002\ue003" * 20) and not ocr.broken("가나다 abc 123 " * 20) and not ocr.broken("")
 
 
+@pytest.mark.skipif(not (REPO / "raw/vaswani-2017-attention.pdf").exists(), reason="the sources are not in the public copy")
 def test_every_stored_pdf_reads_as_before():
     path = REPO / "raw/vaswani-2017-attention.pdf"
     plain = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, text=True, check=True).stdout

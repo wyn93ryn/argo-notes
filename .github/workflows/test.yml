@@ -27,10 +27,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y poppler-utils libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 fonts-dejavu fonts-noto-cjk
       - name: macOS programs
         if: runner.os == 'macOS'
-        run: brew install poppler
+        run: brew install poppler && brew install --cask font-dejavu font-noto-sans-cjk-kr
       - name: Windows programs
         if: runner.os == 'Windows'
-        run: choco install poppler -y --no-progress
+        run: |
+          choco install poppler dejavufonts -y --no-progress
+          echo 'QT_QPA_FONTDIR=C:\Windows\Fonts' >> "$GITHUB_ENV"  # without a screen Qt does not look there itself
       - run: uv sync
       - name: Tests, a third of the files
         run: uv run pytest -c /dev/null --rootdir . -p no:cacheprovider -q $(ls app/tests/test_*.py | awk "NR % 3 == ${{ matrix.part }}")

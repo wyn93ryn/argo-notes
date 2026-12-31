@@ -3,14 +3,28 @@ import socket
 import stat
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from urllib.parse import quote
 
+import address
 import pytest
-from address import END, NAME, Listener, hand_over, launch_token, parse
+from address import END, NAME, Listener, launch_token, parse
 from conftest import POSIX, wait, wait_until
 from PySide6.QtCore import QDir
+
+
+def hand_over(*given):
+    """As between two processes: elsewhere than on Linux, a message waits until the other side reads it."""
+    if sys.platform.startswith("linux"):
+        return address.hand_over(*given)
+    said = []
+    thread = threading.Thread(target=lambda: said.append(address.hand_over(*given)))
+    thread.start()
+    wait_until(lambda: said, 12000)
+    thread.join()
+    return said[0]
 
 
 def test_only_vault_pages_and_lessons():
@@ -133,12 +147,14 @@ def send(name, data):
         client.sendall(data)
 
 
+@POSIX
 @pytest.mark.parametrize("token", [b"", b"two words", b"a\nb", b"\xed\x95\x9c", b"\xff", b"a\xffb", b"a\0b", b"x" * 513])
 def test_a_bad_token_from_another_program_is_ignored(pairs, name, token):
     send(name, b"address\xff" + token + END)
     assert wait_until(lambda: pairs) and pairs == [("address", "")]
 
 
+@POSIX
 def test_an_older_copy_sends_no_token(pairs, name):
     send(name, b"address" + END)
     send(name, END)
@@ -166,6 +182,7 @@ def test_nothing_arrives_after_closing(qapp, name):
     assert got == ["one"]
 
 
+@POSIX
 def test_a_connection_that_sends_no_whole_message_is_ignored(listening, name):
     for sent in (b"", b"argo-notes://ne"):
         with socket.socket(socket.AF_UNIX) as client:
@@ -180,6 +197,7 @@ def test_only_this_user_may_connect(listening, name):
     assert stat.S_IMODE((Path(QDir.tempPath()) / name).stat().st_mode) & 0o077 == 0
 
 
+@POSIX
 def test_a_socket_left_by_a_crash(qapp, name):
     path = Path(QDir.tempPath()) / name
     with socket.socket(socket.AF_UNIX) as crashed:
@@ -193,6 +211,7 @@ def test_a_socket_left_by_a_crash(qapp, name):
     listener.close()
 
 
+@POSIX
 def test_a_listener_that_does_not_answer_does_not_hold_us_up(qapp, name):
     path = Path(QDir.tempPath()) / name
     with socket.socket(socket.AF_UNIX) as silent:
@@ -223,6 +242,7 @@ def test_a_second_listener_leaves_the_first_alone(qapp, name):
     third.close()
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="only there does a message wait in the socket")
 def test_a_listener_too_busy_to_answer_keeps_its_name(qapp, name):
     first, got = Listener(name), []
     first.received.connect(lambda message, token: got.append(message))
@@ -282,7 +302,7 @@ def test_a_killed_process_does_not_block_the_next(qapp, name, start):
     assert not Listener(name).listening
     killed.kill()
     killed.wait()
-    assert (Path(QDir.tempPath()) / name).exists()
+    assert sys.platform == "win32" or (Path(QDir.tempPath()) / name).exists()
     listener = Listener(name)
     assert listener.listening
     listener.close()
@@ -310,4 +330,7 @@ def test_of_two_starting_at_once_one_listens(qapp, name, start):
 
 
 def test_the_name_is_per_user():
-    assert NAME == f"argo-notes-{os.getuid()}"
+    if sys.platform == "win32":
+        assert len(NAME) == len("argo-notes-") + 12
+    else:
+        assert NAME == f"argo-notes-{os.getuid()}"

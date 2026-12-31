@@ -1,3 +1,4 @@
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -53,7 +54,7 @@ def test_bad_files_do_not_hide_the_others(lesson_folder):
     locked.chmod(0)
     add(lesson_folder, "latin.md", "ok", "kkkkkkkkkkk").open("ab").write(b"\xff")
     try:
-        assert [x.id for x in lessons.lessons(lesson_folder)] == ["kkkkkkkkkkk", "abcdefghijk"]
+        assert [x.id for x in lessons.lessons(lesson_folder)] == ["kkkkkkkkkkk", *(["lllllllllll"] if sys.platform == "win32" else []), "abcdefghijk"]  # no such rights there
     finally:
         locked.chmod(0o600)
 
@@ -63,6 +64,7 @@ def test_folder_comes_from_the_environment(monkeypatch, tmp_path):
     assert lessons.folder() == tmp_path
     monkeypatch.delenv("ARGO_LESSONS")
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     assert lessons.folder() == tmp_path / "Documents/Korean Lessons"
 
 

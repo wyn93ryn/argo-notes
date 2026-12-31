@@ -1,11 +1,12 @@
 import os
 import subprocess
 import sys
+import tempfile
 import time
 
 import address
 import pytest
-from conftest import LESSON, REPO, wait
+from conftest import LESSON, POSIX, REPO, wait
 from PySide6.QtCore import QProcess, Qt, QTimer, QUrl
 from PySide6.QtGui import QTextCursor
 from PySide6.QtTest import QTest
@@ -408,6 +409,7 @@ def test_a_source_clears_the_notice(window, vault_root):
     assert window.notice.isHidden() and "Source" in window.viewer.toPlainText()
 
 
+@POSIX
 def test_a_note_that_cannot_be_read_does_not_hide_the_others(window, vault_root):
     (vault_root / "notes/dangling.md").symlink_to("nowhere")
     locked = vault_root / "notes/locked.md"
@@ -636,7 +638,14 @@ argo_notes.main()
 
 
 @pytest.fixture
-def start(vault_root, lesson_folder, tmp_path):
+def sockets():
+    """A folder with a short path: macOS allows a socket only 103 bytes."""
+    with tempfile.TemporaryDirectory(prefix="argo", dir=None if sys.platform == "win32" else "/tmp", ignore_cleanup_errors=True) as folder:
+        yield folder
+
+
+@pytest.fixture
+def start(vault_root, lesson_folder, sockets):
     """Start Argo in its own process, on the scratch vault and a name of its own."""
     name, processes = f"argo-test-{os.getpid()}-{time.monotonic_ns()}", []
     (vault_root / "wiki/littles-law.md").write_text("# L")
@@ -646,7 +655,7 @@ def start(vault_root, lesson_folder, tmp_path):
                             life=life, extra=extra)
         processes.append(subprocess.Popen(
             [sys.executable, "-c", code, *arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-            env=os.environ | {"ARGO_LESSONS": str(lesson_folder), "TMPDIR": str(tmp_path)}))
+            env=os.environ | {"ARGO_LESSONS": str(lesson_folder), "TMPDIR": sockets}))
         return processes[-1]
     run.name = name
     yield run
@@ -737,8 +746,8 @@ argo_notes.Window = Asked
 """
 
 
-def test_an_address_that_asks_a_question_does_not_crash(start, tmp_path, monkeypatch):
-    monkeypatch.setenv("TMPDIR", str(tmp_path))  # where the other process has its socket
+def test_an_address_that_asks_a_question_does_not_crash(start, sockets, tmp_path, monkeypatch):
+    monkeypatch.setenv("TMPDIR", sockets)  # where the other process has its socket
     add_lesson(tmp_path / "Korean Lessons", "b.md", "bbbbbbbbbbb", "Other")
     other = "argo-notes://new?lesson=bbbbbbbbbbb"
     for _ in range(4):

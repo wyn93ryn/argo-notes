@@ -216,7 +216,7 @@ class Painting:
     def _paint_styles(self, painter, at, place, text, pieces):
         cell = self.sheet.cells[at]
         center = cell.merged and not self._parts(cell)[0]
-        layout, high = film.lay_out(text, pieces, self.letters[cell.sign in ("x", "-")], place.width(), cell.rows > 1, center)
+        layout, high = film.lay_out(text, pieces, self.letters[cell.sign in ("x", "-")], place.width(), cell.rows > 1, center, self._hides(at))
         corner = QPointF(place.left(), place.top() + (place.height() - high) / 2)
         layout.draw(painter, corner)
         where = film.places(text)

@@ -16,6 +16,7 @@ END = b"\0"  # closes a message; an address cannot hold it
 BEFORE_TOKEN = b"\xff"  # never in UTF-8, so never in an address
 TOKEN = re.compile(r"[!-~]{1,512}")  # printable ASCII
 PATIENCE = 500  # milliseconds hand_over waits for each step
+READING = 5000 if sys.platform == "win32" else PATIENCE  # there, a message is only sent once the other Argo reads it
 
 
 def _control(text):
@@ -106,7 +107,7 @@ def hand_over(name, message, token=""):
     # No reply is awaited: a busy Argo cannot send one, and must not lead to a second window.
     socket.write(data + END)
     while socket.bytesToWrite():
-        if not socket.waitForBytesWritten(PATIENCE):
+        if not socket.waitForBytesWritten(READING):
             socket.abort()
             return False
     socket.disconnectFromServer()

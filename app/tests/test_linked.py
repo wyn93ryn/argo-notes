@@ -340,7 +340,7 @@ def test_files_and_links_are_dropped(window, folder, monkeypatch, qapp):
     data.setText("only words")
     assert not drop(window, data, place)
     wait_until(lambda: len(offered) == 2)
-    assert offered == [([str(folder / "Tides.md")], "medicine"), (["https://example.org/a%20page"], "")]
+    assert offered == [([(folder / "Tides.md").as_posix()], "medicine"), (["https://example.org/a%20page"], "")]
 
 
 def test_a_web_page_is_added_with_its_title(window, vault_root, monkeypatch):

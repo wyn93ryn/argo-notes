@@ -1,11 +1,12 @@
 import os
 import re
 import stat
+import sys
 import time
 from dataclasses import replace
 
 import pytest
-from conftest import wait, wait_until
+from conftest import POSIX, wait, wait_until
 from library import lessons
 from notebook import editor as module
 from PySide6.QtCore import Qt, QUrl
@@ -288,6 +289,7 @@ def test_shift_enter_is_an_ordinary_line_break(editor, tmp_path):
     assert editor.save() and (tmp_path / "a.md").read_bytes() == b"a\nb"
 
 
+@POSIX
 def test_permissions_and_links_are_kept(editor, tmp_path):
     target = tmp_path / "elsewhere" / "real.md"
     target.parent.mkdir()
@@ -406,7 +408,7 @@ def test_a_file_that_cannot_be_read_is_not_safe_to_leave(editor, answers, autosa
     autosaved.unlink()
     autosaved.mkdir()
     answers.append("Cancel")
-    assert not editor.leave() and "Is a directory" in editor.state.text()
+    assert not editor.leave() and ("Permission denied" if sys.platform == "win32" else "Is a directory") in editor.state.text()
     answers.append("Discard")
     assert editor.leave() and autosaved.is_dir()
 

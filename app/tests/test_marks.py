@@ -2,7 +2,7 @@
 import shutil
 
 import pytest
-from conftest import wait_until
+from conftest import POSIX, wait_until
 from look import theme
 from markup import symbols
 from markup.markdown_view import render
@@ -117,6 +117,7 @@ def test_a_note_that_cannot_be_edited_takes_no_symbol(editor, tmp_path):
     assert not editor.symbol_button.isEnabled() and editor.text.toPlainText() == before
 
 
+@POSIX
 @pytest.mark.parametrize("code, words", [(0, "Done"), (3, "stopped")])
 def test_claude_moves_while_it_works(window, vault_root, monkeypatch, tmp_path, code, words):
     program = tmp_path / "claude"
